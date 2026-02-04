@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A股板块轮动分析系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.2.47/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.2/dist/echarts.min.js"></script>
+    <style>
+        body { background-color: #f8f9fa; }
+        .card { margin-bottom: 20px; border: none; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .up { color: #dc3545; font-weight: bold; }
+        .down { color: #28a745; font-weight: bold; }
+        .text-up { color: #dc3545; }
+        .text-down { color: #28a745; }
+        #chart-container { height: 400px; }
+        /* 表头排序样式 */
+        th { cursor: pointer; user-select: none; }
+        th:hover { background-color: #f1f1f1; }
+    </style>
+</head>
+<body>
+    <div id="app" class="container-fluid py-4">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-primary mb-4 rounded">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">A股板块轮动与预测系统</a>
+                <div class="d-flex">
+                    <span class="text-white" v-if="lastUpdated">最后更新: {{ lastUpdated }}</span>
+                </div>
+            </div>
+        </nav>
+
+        <div class="row">
+            <!-- 左侧：板块列表 -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <h5 class="mb-0 me-2">实时热门板块</h5>
+                            <button class="btn btn-sm btn-outline-primary" @click="updateAllPredictions" :disabled="updatingBatch">
+                                <span v-if="updatingBatch" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                {{ updatingBatch ? '计算中...' : '更新全量预测' }}
+                            </button>
+                        </div>
+                        <button class="btn btn-sm btn-primary" @click="fetchSectors" :disabled="loading">
+                            {{ loading ? '刷新' : '刷新' }}
+                        </button>
+                    </div>
+                    <div class="card-body p-0" style="height: 800px; overflow-y: auto;">
+                        <table class="table table-hover table-striped mb-0" style="font-size: 0.9rem;">
+                            <thead class="table-light sticky-top">
+                                <tr>
+                                    <th>板块名称</th>
+                                    <th @click="sortBy('涨跌幅')">
+                                        涨跌幅 <span v-if="sortKey==='涨跌幅'">{{ sortAsc ? '↑' : '↓' }}</span>
+                                    </th>
+                                    <th @click="sortBy('next_day_pred')">
+                                        明日预测 <span v-if="sortKey==='next_day_pred'">{{ sortAsc ? '↑' : '↓' }}</span>
+                                    </th>
+                                    <th @click="sortBy('next_week_pred')">
+                                        下周预测 <span v-if="sortKey==='next_week_pred'">{{ sortAsc ? '↑' : '↓' }}</span>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="sector in sortedSectors" :key="sector['板块代码']" @click="selectSector(sector)" style="cursor: pointer" :class="{'table-active': selectedSector && selectedSector['板块代码'] === sector['板块代码']}">
+                                    <td>{{ sector['板块名称'] }}</td>
+                                    <td :class="getColor(sector['涨跌幅'])">{{ sector['涨跌幅'] }}%</td>
+                                    <td :class="getColor(sector.next_day_pred)">
+                                        <span v-if="sector.next_day_pred !== null">{{ sector.next_day_pred > 0 ? '+' : ''}}{{ sector.next_day_pred }}%</span>
+                                        <span v-else class="text-muted">-</span>
+                                    </td>
+                                    <td :class="getColor(sector.next_week_pred)">
+                                        <span v-if="sector.next_week_pred !== null">{{ sector.next_week_pred > 0 ? '+' : ''}}{{ sector.next_week_pred }}%</span>
+                                        <span v-else class="text-muted">-</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中间：详情与分析 -->
+            <div class="col-md-5">
+                <!-- 选中的板块详情 -->
+                <div class="card" v-if="selectedSector">
+                    <div class="card-header">
+                        <h5 class="mb-0">板块详情: {{ selectedSector['板块名称'] }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- 基本信息 -->
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <div class="alert alert-info p-2 text-center">
+                                    <small class="text-muted">当前涨幅</small>
+                                    <h4 :class="getColor(selectedSector['涨跌幅'])" class="mb-0">{{ selectedSector['涨跌幅'] }}%</h4>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="alert alert-secondary p-2 text-center">
+                                    <small class="text-muted">换手率</small>
+                                    <h4 class="mb-0">{{ selectedSector['换手率'] }}%</h4>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="alert alert-warning p-2">
+                                    <h6 class="mb-2">AI 预测与回测</h6>
+                                    <div v-if="prediction" class="mb-2">
+                                        <span class="badge bg-primary">明日预测</span>
+                                        <span :class="prediction.predicted_change > 0 ? 'text-up' : 'text-down'" class="fw-bold ms-2">
+                                            {{ prediction.predicted_change > 0 ? '+' : '' }}{{ prediction.predicted_change.toFixed(2) }}%
+                                        </span>
+                                    </div>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-sm btn-warning" @click="predictSector" :disabled="predicting">
+                                            {{ predicting ? '计算中...' : '运行 AI 预测' }}
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-dark" @click="runBacktest">策略回测 (近3月)</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- K线图 -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                                <h6 class="mb-0">走势图</h6>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <button type="button" class="btn" :class="klinePeriod==='daily' ? 'btn-secondary' : 'btn-outline-secondary'" @click="changeKlinePeriod('daily')">日K</button>
+                                    <button type="button" class="btn" :class="klinePeriod==='weekly' ? 'btn-secondary' : 'btn-outline-secondary'" @click="changeKlinePeriod('weekly')">周K</button>
+                                    <button type="button" class="btn" :class="klinePeriod==='monthly' ? 'btn-secondary' : 'btn-outline-secondary'" @click="changeKlinePeriod('monthly')">月K</button>
+                                </div>
+                            </div>
+                            <div class="card-body p-2">
+                                <div id="kline-chart" style="height: 350px;"></div>
+                            </div>
+                        </div>
+
+                        <!-- 回测结果展示区 -->
+                        <div class="card mb-3 border-info" v-if="backtestResult">
+                            <div class="card-header bg-info text-white py-1">回测结果 (收益率: {{ backtestResult.metrics.total_return }})</div>
+                            <div class="card-body p-2">
+                                <div class="row text-center mb-2" style="font-size: 0.85rem;">
+                                    <div class="col-4">
+                                        <div class="text-muted">交易次数</div>
+                                        <div class="fw-bold">{{ backtestResult.metrics.total_trades }}</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-muted">平均持仓</div>
+                                        <div class="fw-bold">{{ backtestResult.metrics.avg_holding_days }}天</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div class="text-muted">最终权益</div>
+                                        <div class="fw-bold">{{ backtestResult.metrics.final_equity }}</div>
+                                    </div>
+                                </div>
+                                <div id="backtest-chart" style="height: 250px;"></div>
+                                
+                                <hr class="my-2">
+                                <h6 class="mb-2" style="font-size: 0.9rem;">交易记录</h6>
+                                <div v-if="backtestResult.trades && backtestResult.trades.length > 0" style="max-height: 150px; overflow-y: auto; border: 1px solid #eee;">
+                                    <table class="table table-sm table-striped mb-0" style="font-size: 0.8rem;">
+                                        <thead class="sticky-top bg-white">
+                                            <tr>
+                                                <th>日期</th>
+                                                <th>操作</th>
+                                                <th>理由</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="(trade, idx) in backtestResult.trades" :key="idx">
+                                                <td>{{ trade.date }}</td>
+                                                <td>
+                                                    <span class="badge" :class="trade.type === 'BUY' ? 'bg-danger' : 'bg-success'">
+                                                        {{ trade.type === 'BUY' ? '买入' : '卖出' }}
+                                                    </span>
+                                                </td>
+                                                <td class="text-muted">{{ trade.reason }}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div v-else class="text-center text-muted py-2">
+                                    <small>在此回测期间未产生交易信号</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 龙头股列表 -->
+                        <h6 class="mb-2">板块龙头股 (Top 10)</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered table-hover" style="font-size: 0.85rem;">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>代码</th>
+                                        <th>名称</th>
+                                        <th>最新价</th>
+                                        <th>涨跌幅</th>
+                                        <th>成交量</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="stock in sectorStocks.slice(0, 10)" :key="stock['代码']">
+                                        <td>{{ stock['代码'] }}</td>
+                                        <td>{{ stock['名称'] }}</td>
+                                        <td>{{ stock['最新价'] }}</td>
+                                        <td :class="getColor(stock['涨跌幅'])">{{ stock['涨跌幅'] }}%</td>
+                                        <td>{{ formatNumber(stock['成交量']) }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card" v-else>
+                    <div class="card-body text-center text-muted py-5">
+                        <h4>请从左侧列表选择一个板块查看详情</h4>
+                        <p>点击列表中的任意板块，即可查看该板块的详细数据、K线图以及AI预测结果。</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 右侧：实时快讯 -->
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">实时金融快讯</h5>
+                        <button class="btn btn-sm btn-outline-secondary" @click="fetchNews">刷新</button>
+                    </div>
+                    <div class="card-body p-0" style="height: 800px; overflow-y: auto; background: #fcfcfc;">
+                         <div class="list-group list-group-flush">
+                            <div class="list-group-item" v-for="(item, index) in newsList" :key="index">
+                                <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">{{ item.time.split(' ')[1] || item.time }}</small>
+                                    <span class="badge" :class="getSentimentBadge(item.sentiment_label)">{{ item.sentiment_label }}</span>
+                                </div>
+                                <div class="mb-1" v-if="item.related_sectors && item.related_sectors.length > 0">
+                                    <span class="badge bg-light text-dark border me-1" v-for="sec in item.related_sectors" :key="sec" style="font-weight: normal;">
+                                        {{ sec }}
+                                    </span>
+                                </div>
+                                <p class="mb-1" style="font-size: 0.9rem;">{{ item.content }}</p>
+                            </div>
+                         </div>
+                         <div v-if="newsList.length === 0" class="text-center py-3 text-muted">暂无新闻或加载中...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, computed, nextTick } = Vue;
+
+        createApp({
+            setup() {
+                const sectors = ref([]);
+                const selectedSector = ref(null);
+                const sectorStocks = ref([]);
+                const loading = ref(false);
+                const predicting = ref(false);
+                const prediction = ref(null);
+                const backtestResult = ref(null);
+                const lastUpdated = ref('');
+                const newsList = ref([]);
+                const updatingBatch = ref(false);
+                const klinePeriod = ref('daily');
+                let backtestChart = null;
+                let klineChart = null;
+
+                const sortKey = ref('');
+                const sortAsc = ref(false);
+
+                const sortedSectors = computed(() => {
+                    if (!sortKey.value) return sectors.value;
+                    
+                    return [...sectors.value].sort((a, b) => {
+                        let valA = a[sortKey.value];
+                        let valB = b[sortKey.value];
+                        
+                        if (valA === null || valA === undefined) valA = -999999;
+                        if (valB === null || valB === undefined) valB = -999999;
+                        
+                        return sortAsc.value ? valA - valB : valB - valA;
+                    });
+                });
+
+                const sortBy = (key) => {
+                    if (sortKey.value === key) {
+                        sortAsc.value = !sortAsc.value;
+                    } else {
+                        sortKey.value = key;
+                        sortAsc.value = false; 
+                    }
+                };
+
+                const API_BASE = 'http://localhost:8000';
+
+                const formatNumber = (num) => {
+                    if (!num) return '-';
+                    if (Math.abs(num) > 100000000) return (num / 100000000).toFixed(2) + '亿';
+                    if (Math.abs(num) > 10000) return (num / 10000).toFixed(2) + '万';
+                    return num;
+                };
+
+                const getColor = (val) => {
+                    return val > 0 ? 'up' : (val < 0 ? 'down' : '');
+                };
+                
+                const getSentimentBadge = (label) => {
+                    if (label === '利好') return 'bg-danger';
+                    if (label === '利空') return 'bg-success';
+                    return 'bg-secondary';
+                };
+
+                const fetchSectors = async () => {
+                    loading.value = true;
+                    try {
+                        const res = await axios.get(`${API_BASE}/api/sectors/realtime`);
+                        sectors.value = res.data;
+                        lastUpdated.value = new Date().toLocaleTimeString();
+                    } catch (error) {
+                        console.error("Failed to fetch sectors", error);
+                        // alert("获取数据失败，请确保后台服务已启动");
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+                
+                const updateAllPredictions = async () => {
+                    updatingBatch.value = true;
+                    try {
+                        await axios.post(`${API_BASE}/api/sectors/update_predictions`);
+                        alert("已触发全量更新任务，请稍后刷新列表查看结果（后台计算中...）");
+                    } catch (error) {
+                        alert("更新失败: " + error.message);
+                    } finally {
+                        updatingBatch.value = false;
+                    }
+                };
+
+                const fetchNews = async () => {
+                    try {
+                        const res = await axios.get(`${API_BASE}/api/news/latest`);
+                        newsList.value = res.data;
+                    } catch (error) {
+                        console.error("Failed to fetch news", error);
+                    }
+                };
+
+                const selectSector = async (sector) => {
+                    selectedSector.value = sector;
+                    sectorStocks.value = []; 
+                    prediction.value = null; 
+                    backtestResult.value = null; 
+                    if (backtestChart) {
+                        backtestChart.dispose();
+                        backtestChart = null;
+                    }
+                    if (klineChart) { 
+                        klineChart.dispose();
+                        klineChart = null;
+                    }
+                    
+                    try {
+                        // 并行加载
+                        const stocksPromise = axios.get(`${API_BASE}/api/sectors/${sector['板块名称']}/stocks`);
+                        const klinePromise = axios.get(`${API_BASE}/api/sectors/${sector['板块名称']}/kline?period=${klinePeriod.value}`);
+                        
+                        const [stocksRes, klineRes] = await Promise.all([stocksPromise, klinePromise]);
+                        sectorStocks.value = stocksRes.data;
+                        
+                        // Wait for DOM update
+                        nextTick(() => {
+                             renderKline(klineRes.data);
+                        });
+                        
+                    } catch (error) {
+                        console.error(error);
+                    }
+                };
+                
+                const changeKlinePeriod = async (period) => {
+                    klinePeriod.value = period;
+                    if (selectedSector.value) {
+                         try {
+                            const res = await axios.get(`${API_BASE}/api/sectors/${selectedSector.value['板块名称']}/kline?period=${period}`);
+                            renderKline(res.data);
+                        } catch (error) {
+                            console.error("Failed to fetch kline", error);
+                        }
+                    }
+                };
+                
+                const renderKline = (data) => {
+                    const chartDom = document.getElementById('kline-chart');
+                    if (!chartDom) return; 
+                    if (klineChart) klineChart.dispose();
+                    klineChart = echarts.init(chartDom);
+                    
+                    const dates = data.map(item => item['日期']);
+                    const values = data.map(item => [item['开盘'], item['收盘'], item['最低'], item['最高']]);
+                    const volumes = data.map(item => item['成交量']);
+                    
+                    const option = {
+                        tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
+                        grid: [
+                            { left: '3%', right: '1%', height: '60%' },
+                            { left: '3%', right: '1%', top: '75%', height: '15%' }
+                        ],
+                        xAxis: [
+                            { type: 'category', data: dates, scale: true, boundaryGap: false, axisLine: { onZero: false }, splitLine: { show: false }, min: 'dataMin' },
+                            { type: 'category', gridIndex: 1, data: dates, scale: true, boundaryGap: false, axisLine: { onZero: false }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, min: 'dataMin' }
+                        ],
+                        yAxis: [
+                            { scale: true, splitArea: { show: true } },
+                            { scale: true, gridIndex: 1, splitNumber: 2, axisLabel: { show: false }, axisLine: { show: false }, axisTick: { show: false }, splitLine: { show: false } }
+                        ],
+                        dataZoom: [
+                            { type: 'inside', xAxisIndex: [0, 1], start: 50, end: 100 },
+                            { show: true, xAxisIndex: [0, 1], type: 'slider', top: '92%', start: 50, end: 100 }
+                        ],
+                        series: [
+                            {
+                                name: 'K线',
+                                type: 'candlestick',
+                                data: values,
+                                itemStyle: {
+                                    color: '#ef232a',
+                                    color0: '#14b143',
+                                    borderColor: '#ef232a',
+                                    borderColor0: '#14b143'
+                                }
+                            },
+                            {
+                                name: '成交量',
+                                type: 'bar',
+                                xAxisIndex: 1,
+                                yAxisIndex: 1,
+                                data: volumes,
+                                itemStyle: {
+                                    color: (params) => {
+                                        return values[params.dataIndex][1] > values[params.dataIndex][0] ? '#ef232a' : '#14b143';
+                                    }
+                                }
+                            }
+                        ]
+                    };
+                    klineChart.setOption(option);
+                };
+
+                const predictSector = async () => {
+                    if (!selectedSector.value) return;
+                    predicting.value = true;
+                    try {
+                        const res = await axios.post(`${API_BASE}/api/sectors/${selectedSector.value['板块名称']}/predict`);
+                        prediction.value = res.data;
+                    } catch (error) {
+                        alert("预测失败: " + (error.response?.data?.detail || error.message));
+                    } finally {
+                        predicting.value = false;
+                    }
+                };
+                
+                const runBacktest = async () => {
+                    if (!selectedSector.value) return;
+                    // alert("正在进行回测，请稍候..."); 
+                    try {
+                        const res = await axios.post(`${API_BASE}/api/sectors/${selectedSector.value['板块名称']}/backtest`);
+                        backtestResult.value = res.data;
+                        
+                        nextTick(() => {
+                            const chartDom = document.getElementById('backtest-chart');
+                            if (!chartDom) return;
+                            if (backtestChart) backtestChart.dispose();
+                            
+                            backtestChart = echarts.init(chartDom);
+                            const option = {
+                                tooltip: { trigger: 'axis' },
+                                legend: { data: ['策略净值', '基准(买入持有)'] },
+                                grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                                xAxis: { type: 'category', data: res.data.chart_data.dates },
+                                yAxis: { type: 'value', min: 'dataMin' },
+                                series: [
+                                    { name: '策略净值', type: 'line', data: res.data.chart_data.equity_curve, smooth: true, lineStyle: { color: '#d9534f', width: 2 } },
+                                    { name: '基准(买入持有)', type: 'line', data: res.data.chart_data.benchmark, smooth: true, lineStyle: { color: '#999', type: 'dashed' } }
+                                ]
+                            };
+                            backtestChart.setOption(option);
+                        });
+                        
+                    } catch (error) {
+                        alert("回测失败: " + (error.response?.data?.detail || error.message));
+                    }
+                };
+
+                onMounted(() => {
+                    fetchSectors();
+                    fetchNews();
+                });
+
+                return {
+                    sectors, selectedSector, sectorStocks, loading, predicting, prediction, lastUpdated, newsList, updatingBatch,
+                    fetchSectors, updateAllPredictions, fetchNews, selectSector, predictSector, runBacktest, backtestResult,
+                    getColor, formatNumber, getSentimentBadge, sortedSectors, sortBy, sortKey, sortAsc, klinePeriod, changeKlinePeriod
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

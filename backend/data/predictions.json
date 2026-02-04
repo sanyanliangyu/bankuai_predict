@@ -1,0 +1,337 @@
+{
+  "煤炭行业": {
+    "next_day": -0.22,
+    "next_week": -1.35,
+    "updated_at": "14:02"
+  },
+  "光伏设备": {
+    "next_day": -0.5,
+    "next_week": -2.83,
+    "updated_at": "14:02"
+  },
+  "航空机场": {
+    "next_day": -0.01,
+    "next_week": -0.24,
+    "updated_at": "14:02"
+  },
+  "玻璃玻纤": {
+    "next_day": -0.07,
+    "next_week": -0.38,
+    "updated_at": "14:02"
+  },
+  "房地产开发": {
+    "next_day": -0.39,
+    "next_week": -1.89,
+    "updated_at": "14:02"
+  },
+  "水泥建材": {
+    "next_day": 0.15,
+    "next_week": 0.65,
+    "updated_at": "14:02"
+  },
+  "装修建材": {
+    "next_day": -0.32,
+    "next_week": -1.32,
+    "updated_at": "14:02"
+  },
+  "房地产服务": {
+    "next_day": -0.39,
+    "next_week": -2.23,
+    "updated_at": "14:02"
+  },
+  "航运港口": {
+    "next_day": -0.06,
+    "next_week": -0.12,
+    "updated_at": "14:02"
+  },
+  "银行": {
+    "next_day": -0.2,
+    "next_week": -0.76,
+    "updated_at": "14:02"
+  },
+  "钢铁行业": {
+    "next_day": 0.01,
+    "next_week": 0.36,
+    "updated_at": "14:02"
+  },
+  "商业百货": {
+    "next_day": -0.16,
+    "next_week": -0.73,
+    "updated_at": "14:02"
+  },
+  "采掘行业": {
+    "next_day": -0.34,
+    "next_week": -1.31,
+    "updated_at": "14:02"
+  },
+  "电力行业": {
+    "next_day": -0.07,
+    "next_week": -0.23,
+    "updated_at": "14:02"
+  },
+  "石油行业": {
+    "next_day": -0.68,
+    "next_week": -2.85,
+    "updated_at": "14:02"
+  },
+  "铁路公路": {
+    "next_day": -0.36,
+    "next_week": -1.66,
+    "updated_at": "14:02"
+  },
+  "酿酒行业": {
+    "next_day": 0.21,
+    "next_week": 0.95,
+    "updated_at": "14:02"
+  },
+  "燃气": {
+    "next_day": -0.31,
+    "next_week": -1.25,
+    "updated_at": "14:02"
+  },
+  "物流行业": {
+    "next_day": -0.1,
+    "next_week": -0.4,
+    "updated_at": "14:02"
+  },
+  "汽车整车": {
+    "next_day": -0.19,
+    "next_week": -0.84,
+    "updated_at": "14:02"
+  },
+  "保险": {
+    "next_day": 0.0,
+    "next_week": 0.86,
+    "updated_at": "14:02"
+  },
+  "包装材料": {
+    "next_day": -0.17,
+    "next_week": -0.79,
+    "updated_at": "14:02"
+  },
+  "非金属材料": {
+    "next_day": -0.44,
+    "next_week": -2.06,
+    "updated_at": "14:02"
+  },
+  "橡胶制品": {
+    "next_day": -1.11,
+    "next_week": -4.78,
+    "updated_at": "14:02"
+  },
+  "船舶制造": {
+    "next_day": 0.16,
+    "next_week": 0.65,
+    "updated_at": "14:02"
+  },
+  "旅游酒店": {
+    "next_day": -0.23,
+    "next_week": -0.95,
+    "updated_at": "14:02"
+  },
+  "食品饮料": {
+    "next_day": 0.18,
+    "next_week": 0.98,
+    "updated_at": "14:02"
+  },
+  "工程机械": {
+    "next_day": -0.24,
+    "next_week": -1.14,
+    "updated_at": "14:02"
+  },
+  "中药": {
+    "next_day": -0.43,
+    "next_week": -1.78,
+    "updated_at": "14:02"
+  },
+  "农牧饲渔": {
+    "next_day": 0.29,
+    "next_week": 1.35,
+    "updated_at": "14:02"
+  },
+  "工程建设": {
+    "next_day": -0.39,
+    "next_week": -1.55,
+    "updated_at": "14:02"
+  },
+  "医药商业": {
+    "next_day": -0.18,
+    "next_week": -0.63,
+    "updated_at": "14:02"
+  },
+  "化肥行业": {
+    "next_day": -0.43,
+    "next_week": -1.62,
+    "updated_at": "14:02"
+  },
+  "综合行业": {
+    "next_day": -0.27,
+    "next_week": -1.06,
+    "updated_at": "14:02"
+  },
+  "证券": {
+    "next_day": -0.18,
+    "next_week": -0.69,
+    "updated_at": "14:02"
+  },
+  "造纸印刷": {
+    "next_day": -0.38,
+    "next_week": -1.64,
+    "updated_at": "14:02"
+  },
+  "电网设备": {
+    "next_day": -0.79,
+    "next_week": -3.75,
+    "updated_at": "14:02"
+  },
+  "珠宝首饰": {
+    "next_day": -0.36,
+    "next_week": -1.06,
+    "updated_at": "14:02"
+  },
+  "家电行业": {
+    "next_day": -0.31,
+    "next_week": -1.47,
+    "updated_at": "14:02"
+  },
+  "多元金融": {
+    "next_day": -0.02,
+    "next_week": 0.03,
+    "updated_at": "14:02"
+  },
+  "交运设备": {
+    "next_day": -0.75,
+    "next_week": -3.13,
+    "updated_at": "14:02"
+  },
+  "生物制品": {
+    "next_day": -0.31,
+    "next_week": -1.13,
+    "updated_at": "14:02"
+  },
+  "化学制药": {
+    "next_day": -0.14,
+    "next_week": -0.5,
+    "updated_at": "14:02"
+  },
+  "公用事业": {
+    "next_day": -0.42,
+    "next_week": -1.88,
+    "updated_at": "14:02"
+  },
+  "装修装饰": {
+    "next_day": -0.02,
+    "next_week": 0.06,
+    "updated_at": "14:02"
+  },
+  "航天航空": {
+    "next_day": 0.14,
+    "next_week": 0.69,
+    "updated_at": "14:02"
+  },
+  "纺织服装": {
+    "next_day": -0.37,
+    "next_week": -1.71,
+    "updated_at": "14:02"
+  },
+  "汽车服务": {
+    "next_day": -0.17,
+    "next_week": -0.62,
+    "updated_at": "14:02"
+  },
+  "汽车零部件": {
+    "next_day": -0.51,
+    "next_week": -2.31,
+    "updated_at": "14:02"
+  },
+  "家用轻工": {
+    "next_day": -0.38,
+    "next_week": -1.51,
+    "updated_at": "14:02"
+  },
+  "环保行业": {
+    "next_day": -0.83,
+    "next_week": -3.72,
+    "updated_at": "14:02"
+  },
+  "医疗服务": {
+    "next_day": -0.39,
+    "next_week": -1.64,
+    "updated_at": "14:02"
+  },
+  "通用设备": {
+    "next_day": -0.47,
+    "next_week": -2.11,
+    "updated_at": "14:02"
+  },
+  "农药兽药": {
+    "next_day": 0.07,
+    "next_week": 0.51,
+    "updated_at": "14:02"
+  },
+  "工程咨询服务": {
+    "next_day": -0.5,
+    "next_week": -2.11,
+    "updated_at": "14:02"
+  },
+  "化纤行业": {
+    "next_day": -0.5,
+    "next_week": -2.03,
+    "updated_at": "14:02"
+  },
+  "医疗器械": {
+    "next_day": -0.69,
+    "next_week": -2.38,
+    "updated_at": "14:02"
+  },
+  "贸易行业": {
+    "next_day": -0.29,
+    "next_week": -1.16,
+    "updated_at": "14:02"
+  },
+  "电池": {
+    "next_day": 0.15,
+    "next_week": 0.77,
+    "updated_at": "14:02"
+  },
+  "风电设备": {
+    "next_day": -0.61,
+    "next_week": -2.88,
+    "updated_at": "14:02"
+  },
+  "专用设备": {
+    "next_day": -0.71,
+    "next_week": -3.51,
+    "updated_at": "14:02"
+  },
+  "化学原料": {
+    "next_day": -1.32,
+    "next_week": -4.88,
+    "updated_at": "14:02"
+  },
+  "化学制品": {
+    "next_day": -0.99,
+    "next_week": -4.3,
+    "updated_at": "14:02"
+  },
+  "光学光电子": {
+    "next_day": -0.77,
+    "next_week": -3.38,
+    "updated_at": "14:03"
+  },
+  "美容护理": {
+    "next_day": -0.08,
+    "next_week": -0.26,
+    "updated_at": "14:03"
+  },
+  "仪器仪表": {
+    "next_day": -0.46,
+    "next_week": -2.32,
+    "updated_at": "14:03"
+  },
+  "能源金属": {
+    "next_day": 0.44,
+    "next_week": 2.24,
+    "updated_at": "14:03"
+  }
+}
